@@ -109,12 +109,20 @@ select
   t.hoy,
   t.magics,
   t.ultima,
-  -- Un activo sigue en la cartera si tiene un grafico abierto con ese
-  -- simbolo o una posicion viva. Si no, le sacaste el bot: se muestra
-  -- apagado, con lo que dejo y la fecha en que se retiro.
+  -- Un activo sigue en la cartera si tiene una posicion viva, o un grafico
+  -- abierto CON UN BOT ENCIMA. Si no, le sacaste el bot: se muestra apagado,
+  -- con lo que dejo y la fecha en que se retiro.
+  --
+  -- El grafico abierto solo no alcanza, y esto es lo que cambio el
+  -- 14/12/2026: un grafico vacio, sin ningun EA, no es un activo en cartera.
+  -- La tabla `bots` lleva un renglon por GRAFICO, no por bot, y le quedan
+  -- nulos el nombre y el magico cuando el grafico no tiene experto. Con la
+  -- condicion vieja, un simbolo del que ya retiraste el bot seguia contando
+  -- como vivo mientras no cerraras tambien su grafico.
   (t.abiertas > 0 or exists (
      select 1 from bots b
-      where b.cuenta_id = t.cuenta_id and b.simbolo = t.simbolo)) as en_cartera,
+      where b.cuenta_id = t.cuenta_id and b.simbolo = t.simbolo
+        and coalesce(b.nombre, '') <> '')) as en_cartera,
   dd.drawdown_max,
   dd.drawdown_en
 from (
@@ -203,3 +211,11 @@ from (
 ) t
 left join drawdown_activos dd
        on dd.cuenta_id = t.cuenta_id and dd.simbolo = t.simbolo;
+
+
+-- Desde el 30/10/2026 Supabase ya no reparte permisos solo al crear algo en
+-- public: al volver a crear una vista hay que repetir el grant o el panel
+-- deja de verla. Ver grants.sql.
+grant select on public.drawdown_activos to authenticated;
+grant select on public.drawdown_cuenta  to authenticated;
+grant select on public.resumen_activos  to authenticated;

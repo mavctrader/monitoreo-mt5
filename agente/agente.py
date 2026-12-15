@@ -610,10 +610,11 @@ def parsear_plantilla(ruta: Path):
     entero. Una contraseña no cumple ninguna de las dos. Hace falta para
     saber qué bot es cada uno en la cuenta de incubación, donde conviven
     varios en el mismo terminal."""
-    try:
-        texto = leer_texto_plantilla(ruta)
-    except OSError:
-        return None
+    # Un error de lectura NO se tapa acá: devolver None significa "este
+    # gráfico no tiene ningún EA", y confundir las dos cosas haría que un
+    # archivo ocupado por MT5 durante un instante borrara lo que ya se sabía
+    # del gráfico. De eso se ocupa quien llama.
+    texto = leer_texto_plantilla(ruta)
 
     dentro = False
     nombre = canal = simbolo = mapeo = magic = codigo_par = None
@@ -693,10 +694,22 @@ def leer_plantillas():
             m = PATRON_TPL.search(ruta.name)
             if not m:
                 continue
-            datos = parsear_plantilla(ruta)
+            # La clave es (cuenta, gráfico): el gráfico solo no alcanza.
+            clave = (int(m.group(1)), int(m.group(2)))
+            try:
+                datos = parsear_plantilla(ruta)
+            except OSError:
+                continue  # ilegible ahora: se conserva lo que ya se sabía
             if datos:
-                # La clave es (cuenta, gráfico): el gráfico solo no alcanza.
-                cache_plantillas[(int(m.group(1)), int(m.group(2)))] = datos
+                cache_plantillas[clave] = datos
+            else:
+                # La plantilla ya no tiene ningún EA: le sacaste el bot al
+                # gráfico. Hay que olvidarlo, no conservarlo. Mientras se
+                # conservaba, ese gráfico seguía reportando para siempre el
+                # bot que tuvo alguna vez -el agente no se reinicia nunca- y
+                # el panel seguía contando ese activo como si estuviera en la
+                # cartera.
+                cache_plantillas.pop(clave, None)
 
 
 def sincronizar_par(cliente: Client, cuenta_id: str, login: str):
