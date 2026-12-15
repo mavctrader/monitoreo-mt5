@@ -75,7 +75,10 @@ create policy "agente_insert_operaciones" on operaciones
   for insert to authenticated
   with check (auth.uid() = '915a8e29-26b1-4354-be41-bca373f7470d');
 
--- bots: qué hay en cada gráfico y su interruptor. Leer, insertar, actualizar.
+-- bots: qué hay en cada gráfico y su interruptor. Leer, insertar, actualizar
+-- y BORRAR: la tabla lleva un renglón por gráfico abierto, así que cuando se
+-- cierra un gráfico su renglón tiene que irse. Sin el borrado la tabla solo
+-- crece y el panel sigue creyendo que ahí hay un bot años después.
 create policy "agente_select_bots" on bots
   for select to authenticated
   using (auth.uid() = '915a8e29-26b1-4354-be41-bca373f7470d');
@@ -88,6 +91,10 @@ create policy "agente_update_bots" on bots
   for update to authenticated
   using (auth.uid() = '915a8e29-26b1-4354-be41-bca373f7470d')
   with check (auth.uid() = '915a8e29-26b1-4354-be41-bca373f7470d');
+
+create policy "agente_delete_bots" on bots
+  for delete to authenticated
+  using (auth.uid() = '915a8e29-26b1-4354-be41-bca373f7470d');
 
 -- ordenes: el agente LEE las pendientes (las crea el panel, aparte) y
 -- ACTUALIZA su estado (entregada/hecha). Nunca inserta ni borra.
