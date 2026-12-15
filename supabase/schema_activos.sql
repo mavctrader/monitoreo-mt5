@@ -7,7 +7,10 @@
 --
 -- Sirve igual para cualquier cuenta, así que la vista no filtra por tipo.
 --
--- Correr en el SQL Editor de Supabase (rol postgres).
+-- Correr en el SQL Editor de Supabase (rol postgres). El archivo entero se
+-- puede volver a correr cuantas veces haga falta: las vistas se reemplazan en
+-- el sitio, sin tirarlas. Tirarlas no se puede: resumen_activos cuelga de
+-- drawdown_activos y Postgres no deja.
 
 -- El swap que llevan acumulado las posiciones todavía abiertas. Lo reporta
 -- el recolector de capital inversor; los otros no lo mandan y queda vacío.
@@ -20,9 +23,7 @@ alter table operaciones add column if not exists magic bigint;
 -- Peor caída de cada activo desde su mejor momento, y cuándo tocó fondo.
 -- Se arma con la curva de resultado acumulado de ese símbolo, operación
 -- cerrada tras operación cerrada.
-drop view if exists drawdown_activos;
-
-create view drawdown_activos
+create or replace view drawdown_activos
 with (security_invoker = true) as
 with curva as (
   select
@@ -59,9 +60,7 @@ order by cuenta_id, simbolo, (acumulado - pico) asc, cerrada_en asc;
 -- Lo mismo pero para la cuenta entera: la peor caída del portafolio.
 -- No es la suma de las caídas de cada activo -esas pasan en momentos
 -- distintos y se tapan entre ellas-, sino la caída de la curva combinada.
-drop view if exists drawdown_cuenta;
-
-create view drawdown_cuenta
+create or replace view drawdown_cuenta
 with (security_invoker = true) as
 with curva as (
   select
@@ -91,9 +90,7 @@ from con_pico
 order by cuenta_id, (acumulado - pico) asc, cerrada_en asc;
 
 
-drop view if exists resumen_activos;
-
-create view resumen_activos
+create or replace view resumen_activos
 with (security_invoker = true) as
 select
   t.cuenta_id,
