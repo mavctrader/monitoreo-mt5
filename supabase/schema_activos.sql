@@ -116,10 +116,20 @@ select
   -- nulos el nombre y el magico cuando el grafico no tiene experto. Con la
   -- condicion vieja, un simbolo del que ya retiraste el bot seguia contando
   -- como vivo mientras no cerraras tambien su grafico.
+  --
+  -- El reparo: hay terminales cuyo recolector todavia no reporta que EA tiene
+  -- cada grafico (los de Darwinex en la VPS A, que guardan la plantilla con
+  -- el nombre viejo y el agente las ignora a proposito). De esas cuentas NO
+  -- llega un solo nombre, y aplicarles la regla estricta apagaria su cartera
+  -- entera. Asi que la regla solo se aplica a las cuentas de las que si llega
+  -- algun nombre: donde no se sabe, no se apaga nada.
   (t.abiertas > 0 or exists (
      select 1 from bots b
       where b.cuenta_id = t.cuenta_id and b.simbolo = t.simbolo
-        and coalesce(b.nombre, '') <> '')) as en_cartera,
+        and (coalesce(b.nombre, '') <> ''
+             or not exists (select 1 from bots b2
+                             where b2.cuenta_id = t.cuenta_id
+                               and coalesce(b2.nombre, '') <> '')))) as en_cartera,
   dd.drawdown_max,
   dd.drawdown_en
 from (
