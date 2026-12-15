@@ -21,6 +21,18 @@ const SEGUNDOS_SIN_TARJETA = 600;  // más que esto = la cuenta deja de tener ta
 // la cuota gratuita (5,5 GB sobre 5); a 30 s son 14 MB. Medido el 31/10/2026.
 const INTERVALO_REFRESCO_MS = 30_000;
 
+// Cuentas de fondeo que querés mirar como si fueran de portafolio: en vez
+// del objetivo y los colchones, la tarjeta muestra el aporte de cada activo,
+// igual que la tarjeta de capital inversor.
+//
+// No se les cambia el `tipo` a propósito. Siguen siendo de fondeo, así que
+// el agente les sigue vigilando los límites y siguen en la tabla de cuentas
+// de fondeo: lo único que cambia es el aspecto de la tarjeta. Para sacar una
+// de acá, se borra su número de esta lista.
+const LOGINS_VISTA_PORTAFOLIO = new Set([
+  12115553,  // FundedNext, portafolio puesto el 14/12/2026
+]);
+
 const vistaLogin = document.getElementById("vista-login");
 const vistaPanel = document.getElementById("vista-panel");
 const formLogin = document.getElementById("form-login");
@@ -560,7 +572,8 @@ function renderizarCuenta(cuenta) {
 
   // Ni el portafolio ni la incubadora tienen objetivo ni colchón contra un
   // límite: en su lugar va el resultado de cada estrategia.
-  if (cuenta.tipo === "capital_inversor") {
+  if (cuenta.tipo === "capital_inversor"
+      || LOGINS_VISTA_PORTAFOLIO.has(Number(cuenta.login))) {
     renderizarActivosDeLaCuenta(nodo, cuenta);
   } else if (cuenta.tipo === "incubadora") {
     renderizarEstrategias(nodo, cuenta);
